@@ -1,0 +1,44 @@
+INFO: File `gltest.config.yaml` found in the current directory, using it
+INFO: Clearing artifacts directory: artifacts
+INFO: Using the following configuration:
+INFO:   RPC URL: https://studio.genlayer.com/api
+INFO:   Selected Network: studionet
+INFO:   Available networks: ['localnet', 'studionet']
+INFO:   Selected chain type: studionet
+INFO:   Available chains: localnet, studio_devnet, studionet, testnet_bradbury, testnet_clarke
+INFO:   Contracts directory: contracts
+INFO:   Artifacts directory: artifacts
+INFO:   Environment: .env
+INFO:   Default wait interval: 3000 ms
+INFO:   Default wait retries: 50
+INFO:   Leader only mode: False
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/hatch/workspace/genlayer-prediction-market-resolver/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/hatch/workspace/genlayer-consensus-factchecker
+plugins: genlayer-test-0.30.2
+collecting ... collected 1 item
+
+tests/integration/test_followup_claims_v102.py::test_followup_run4_everest_claim 
+Attached to existing ConsensusFactChecker at 0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79
+submit_claim TRUE-everest (id 6) tx: 0x767aaa550b1f63266621b2ba135f4708d2f05bf38587e9786c62d3c1644dfc31
+verify TRUE-everest (id 6) tx: 0xa4e753c205afbc2c751cd50d3773c5303aa41d35421cb642f7e93231c9ba7313
+
+Claim 6 settled (TRUE-everest): {
+  "claim": "Mount Everest is the highest mountain on Earth above sea level",
+  "claims": 7,
+  "confidence_milli": 900,
+  "dissensus_milli": 100,
+  "evidence_urls": "https://en.wikipedia.org/wiki/Mount_Everest,https://www.britannica.com/place/Mount-Everest",
+  "verdict": "TRUE"
+}
+Everest claim verified TRUE on-chain.
+PASSED
+
+=============================== warnings summary ===============================
+tests/integration/test_followup_claims_v102.py:71
+  /home/hatch/workspace/genlayer-consensus-factchecker/tests/integration/test_followup_claims_v102.py:71: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.integration
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================== 1 passed, 1 warning in 62.49s (0:01:02) ====================

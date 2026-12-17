@@ -38,7 +38,7 @@ Disagreement is treated as a measurement, not a bug. Verification records `confi
 
 `contracts/consensus_factchecker.py` - `ConsensusFactChecker` (genlayer-py).
 
-**Live deployment (Studionet, chain 61999) - v1.0.1:** `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79` ([explorer](https://explorer-studio.genlayer.com/address/0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79)), deploy tx `0x3edd1f800b4c7dd909d2dc94150e75aed6cb4cd5c7732e917ecdb55fdedc5c09`. Verified on-chain 2026-12-17 across six claims in three domains: claim 0 "Argentina beat France in the 2022 FIFA World Cup final" settled **TRUE, confidence 920/1000**; claim 1 "France beat Argentina in the 2022 FIFA World Cup final" settled **FALSE, confidence 900/1000**; claim 2 "Water boils at 100 degrees Celsius at sea level" settled **TRUE, confidence 850/1000**; claim 3 "The Great Wall of China is visible from the Moon with the naked eye" settled **UNVERIFIED, confidence 50/1000**; claim 4 "Water boils at 50 degrees Celsius at sea level" settled **FALSE, confidence 900/1000**; claim 5 "The 2022 FIFA World Cup final was the greatest football match ever played" settled **UNVERIFIED, confidence 100/1000**. See SUBMISSION.md for the tx hashes.
+**Live deployment (Studionet, chain 61999) - v1.0.2:** `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79` ([explorer](https://explorer-studio.genlayer.com/address/0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79)), deploy tx `0x3edd1f800b4c7dd909d2dc94150e75aed6cb4cd5c7732e917ecdb55fdedc5c09`. Verified on-chain 2026-12-17 across seven claims in four domains: claim 0 "Argentina beat France in the 2022 FIFA World Cup final" settled **TRUE, confidence 920/1000**; claim 1 "France beat Argentina in the 2022 FIFA World Cup final" settled **FALSE, confidence 900/1000**; claim 2 "Water boils at 100 degrees Celsius at sea level" settled **TRUE, confidence 850/1000**; claim 3 "The Great Wall of China is visible from the Moon with the naked eye" settled **UNVERIFIED, confidence 50/1000**; claim 4 "Water boils at 50 degrees Celsius at sea level" settled **FALSE, confidence 900/1000**; claim 5 "The 2022 FIFA World Cup final was the greatest football match ever played" settled **UNVERIFIED, confidence 100/1000**; claim 6 "Mount Everest is the highest mountain on Earth above sea level" settled **TRUE, confidence 900/1000**. See SUBMISSION.md for the tx hashes.
 
 ## How this differs from PredictionMarket
 
@@ -82,7 +82,7 @@ The same shape works for escrow release, moderation queues, and news apps: act o
 python3 tests/test_verification_gate.py   # 12 tests
 ```
 
-`tests/integration/test_consensus_factchecker.py` - on-chain tests on Studionet (`gltest tests/integration/ -v -s --network studionet`). Follow-up claims on the same live deployment are in `tests/integration/test_followup_claims_v101.py` (run 1), `test_followup_claims_v101b.py` (run 2), and `test_followup_claims_v101c.py` (run 3), with logs `run_v101.log`, `run_v101b.log`, `run_v101c.log`. See SUBMISSION.md for the tx hashes and observed verdicts. One honest miss is recorded there: claim 3 was expected FALSE but settled UNVERIFIED at 50/1000, because the deciding passage sits deep in the Wikipedia article, beyond the 3000-character snippet the contract reads per source.
+`tests/integration/test_consensus_factchecker.py` - on-chain tests on Studionet (`gltest tests/integration/ -v -s --network studionet`). Follow-up claims on the same live deployment are in `tests/integration/test_followup_claims_v101.py` (run 1), `test_followup_claims_v101b.py` (run 2), `test_followup_claims_v101c.py` (run 3), and `test_followup_claims_v102.py` (run 4), with logs `run_v101.log`, `run_v101b.log`, `run_v101c.log`, `run_v102.log`. See SUBMISSION.md for the tx hashes and observed verdicts. One honest miss is recorded there: claim 3 was expected FALSE but settled UNVERIFIED at 50/1000, because the deciding passage sits deep in the Wikipedia article, beyond the 3000-character snippet the contract reads per source.
 
 ## Known limitation
 
@@ -110,6 +110,7 @@ The design adapts patterns from [Penumbra](https://github.com/luch91/penumbra) (
 
 ## Changelog
 
+- **v1.0.2** - one more follow-up claim on the same deployment (no redeploy): geography TRUE (Mount Everest is the highest mountain on Earth above sea level, 900/1000), bringing the live total to seven claims in four domains.
 - **v1.0.1** - follow-up claims on the same deployment (no redeploy): general-knowledge TRUE (water boils at 100 C, 850/1000), classic-myth claim settled UNVERIFIED at 50/1000 (Great Wall from the Moon; expected FALSE, see the honest miss above), physics FALSE (water boils at 50 C, 900/1000), subjective claim settled UNVERIFIED at 100/1000 (greatest match ever); added the PredictionMarket comparison, a downstream-consumer example, and the 3000-character evidence limitation.
 - **v1.0.0** - initial release: claim registry, consensus verification with abstain gate, dissensus signal, verify-exactly-once, offline gate tests, Studionet integration tests.
 

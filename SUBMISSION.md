@@ -4,9 +4,9 @@
 
 ## Portal Notes (<=1000 chars)
 
-ConsensusFactChecker is a reusable GenLayer oracle that checks a factual claim against 2-8 web sources via LLM consensus. Validators independently fetch every source and judge TRUE or FALSE with a confidence score; consensus requires agreement on both the verdict and the confidence. A deterministic gate records TRUE/FALSE only above a 600/1000 confidence threshold, otherwise UNVERIFIED, so it refuses to guess on conflicting, silent, or weak evidence. Dissensus is recorded on-chain so downstream contracts can refuse close calls. No money, no payable methods, a pure primitive other builders can reuse. Verified live on Studionet across six claims in three domains: a general-knowledge claim and a physics claim settled TRUE and FALSE, and two claims settled UNVERIFIED on-chain, a subjective claim at 100/1000 confidence and a claim whose evidence was effectively silent at 50/1000. Repo and live contract linked in evidence.
+ConsensusFactChecker is a reusable GenLayer oracle that checks a factual claim against 2-8 web sources via LLM consensus. Validators independently fetch every source and judge TRUE or FALSE with a confidence score; consensus requires agreement on both the verdict and the confidence. A deterministic gate records TRUE/FALSE only above a 600/1000 confidence threshold, otherwise UNVERIFIED, so it refuses to guess on conflicting, silent, or weak evidence. Dissensus is recorded on-chain so downstream contracts can refuse close calls. No money, no payable methods, a pure primitive other builders can reuse. Verified live on Studionet across seven claims in four domains: general-knowledge, physics, and geography claims settled TRUE and FALSE, and two claims settled UNVERIFIED on-chain, a subjective claim at 100/1000 confidence and a claim whose evidence was effectively silent at 50/1000. Repo and live contract linked in evidence.
 
-(930 characters)
+(934 characters)
 
 ## Title
 
@@ -171,6 +171,29 @@ Disagreement is treated as a measurement, not a bug: verification records `confi
     confidence) to confirm it.
   - Final live state, read back from the contract: 6 claims - TRUE
     920, FALSE 900, TRUE 850, UNVERIFIED 50, FALSE 900, UNVERIFIED 100.
+- **Follow-up claim, v1.0.2 (Studionet) - PASSED 2026-12-17:** no
+  redeploy; the existing contract
+  `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79` was extended with one
+  claim in a new domain, geography. Test:
+  `tests/integration/test_followup_claims_v102.py` (log
+  `run_v102.log`; 1 passed in 62s):
+  - **(i) TRUE, geography:** "Mount Everest is the highest mountain
+    on Earth above sea level" (Wikipedia Mount Everest + Britannica
+    Mount Everest; both state the deciding fact in their opening
+    lines - Wikipedia ranks its elevation 1st, Britannica calls it
+    "the highest mountain in the world"), claim 6, submit tx
+    `0x767aaa550b1f63266621b2ba135f4708d2f05bf38587e9786c62d3c1644dfc31`,
+    verify tx
+    `0xa4e753c205afbc2c751cd50d3773c5303aa41d35421cb642f7e93231c9ba7313`,
+    settled **TRUE with confidence 900/1000 (dissensus 100)**;
+    `is_verified(6)` is true. Tx hashes are from gltest receipts plus
+    a live contract state read; the Studio Explorer page cache was
+    still stale (crawled 13:18 UTC, showing only the first 6
+    transactions), so the new txs could not be re-checked in the
+    explorer UI.
+  - Final live state, read back from the contract: 7 claims - TRUE
+    920, FALSE 900, TRUE 850, UNVERIFIED 50, FALSE 900, UNVERIFIED
+    100, TRUE 900.
 - **Patterns & attribution:** the design adapts patterns from
   [Penumbra](https://github.com/luch91/penumbra) (MIT) by luch91 -
   read-only reference, not a fork: the confidence-scored abstain gate and
@@ -212,4 +235,4 @@ GenLayer CLI.
 - [ ] Portal Notes (<=1000 chars) above pasted into Notes/Description
 - [ ] Contract address `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79` (Studionet, v1.0.0) linked
 - [ ] "How consensus is used" section included (reviewers look for this)
-- [ ] Test evidence linked (`tests/integration/`, on-chain run 2026-12-17, `tests/integration/run_v100.log`)
+- [ ] Test evidence linked (`tests/integration/`, on-chain runs 2026-12-17, `tests/integration/run_v100.log`, `run_v101.log`, `run_v101b.log`, `run_v101c.log`, `run_v102.log`)
