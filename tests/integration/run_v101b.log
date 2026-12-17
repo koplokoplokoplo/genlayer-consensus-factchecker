@@ -1,0 +1,34 @@
+INFO: File `gltest.config.yaml` found in the current directory, using it
+INFO: Clearing artifacts directory: artifacts
+INFO: Using the following configuration:
+INFO:   RPC URL: https://studio.genlayer.com/api
+INFO:   Selected Network: studionet
+INFO:   Available networks: ['localnet', 'studionet']
+INFO:   Selected chain type: studionet
+INFO:   Available chains: localnet, studio_devnet, studionet, testnet_bradbury, testnet_clarke
+INFO:   Contracts directory: contracts
+INFO:   Artifacts directory: artifacts
+INFO:   Environment: .env
+INFO:   Default wait interval: 3000 ms
+INFO:   Default wait retries: 50
+INFO:   Leader only mode: False
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/hatch/workspace/genlayer-prediction-market-resolver/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/hatch/workspace/genlayer-consensus-factchecker
+plugins: genlayer-test-0.30.2
+collecting ... collected 1 item
+
+tests/integration/test_followup_claims_v101b.py::test_followup_run2_on_existing_studionet_contract 
+Attached to existing ConsensusFactChecker at 0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79
+submit_claim FALSE-water-50C (id 4) tx: 0x8efdb921348f4a50ebe43d97b92599fabf1093a5e370236080cbb96f86408059
+verify FALSE-water-50C (id 4) tx: 0x360cd8dd12fe109b591812afc35cfe9fa8f4636dfc3cd6380d1908e53a5fab24
+
+Claim 4 settled (FALSE-water-50C): {
+  "claim": "Water boils at 50 degrees Celsius at sea level",
+  "claims": 5,
+  "confidence_milli": 900,
+  "dissensus_milli": 100,
+  "evidence_urls": "https://en.wikipedia.org/wiki/Boiling_point,https://www.britannica.com/science/boiling-point",
+  "verdict": "FALSE"
+}

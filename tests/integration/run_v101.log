@@ -1,0 +1,91 @@
+INFO: File `gltest.config.yaml` found in the current directory, using it
+INFO: Clearing artifacts directory: artifacts
+INFO: Using the following configuration:
+INFO:   RPC URL: https://studio.genlayer.com/api
+INFO:   Selected Network: studionet
+INFO:   Available networks: ['localnet', 'studionet']
+INFO:   Selected chain type: studionet
+INFO:   Available chains: localnet, studio_devnet, studionet, testnet_bradbury, testnet_clarke
+INFO:   Contracts directory: contracts
+INFO:   Artifacts directory: artifacts
+INFO:   Environment: .env
+INFO:   Default wait interval: 3000 ms
+INFO:   Default wait retries: 50
+INFO:   Leader only mode: False
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/hatch/workspace/genlayer-prediction-market-resolver/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/hatch/workspace/genlayer-consensus-factchecker
+plugins: genlayer-test-0.30.2
+collecting ... collected 1 item
+
+tests/integration/test_followup_claims_v101.py::test_followup_claims_on_existing_studionet_contract 
+Attached to existing ConsensusFactChecker at 0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79
+Existing claim count: 2
+submit_claim TRUE-water (id 2) tx: 0x3dd0dc708d2cb2a94b2956031d93cb88750eacc62f51053cef1a1e210ccd38ef
+verify TRUE-water (id 2) tx: 0xc571ba3e64e6424a4e9d6d7239f8e64559f43734193de808fdad1c063043fa59
+
+Claim 2 settled (TRUE-water): {
+  "claim": "Water boils at 100 degrees Celsius at sea level",
+  "claims": 3,
+  "confidence_milli": 850,
+  "dissensus_milli": 150,
+  "evidence_urls": "https://en.wikipedia.org/wiki/Boiling_point,https://www.britannica.com/science/boiling-point",
+  "verdict": "TRUE"
+}
+submit_claim FALSE-great-wall (id 3) tx: 0x27c41e24851374cc7a312e1d6f6af09afa8fef0f9ff6cc3d8e389cccc892402a
+verify FALSE-great-wall (id 3) tx: 0x390a13a7da6eb3a3436613b6170333b5e5ee330c2998d165a472f00ca4b5c149
+
+Claim 3 settled (FALSE-great-wall): {
+  "claim": "The Great Wall of China is visible from the Moon with the naked eye",
+  "claims": 4,
+  "confidence_milli": 50,
+  "dissensus_milli": 950,
+  "evidence_urls": "https://en.wikipedia.org/wiki/Great_Wall_of_China,https://www.scientificamerican.com/article/is-chinas-great-wall-visible-from-space/",
+  "verdict": "UNVERIFIED"
+}
+FAILED
+
+=================================== FAILURES ===================================
+_____________ test_followup_claims_on_existing_studionet_contract ______________
+
+    @pytest.mark.integration
+    def test_followup_claims_on_existing_studionet_contract():
+        factory = get_contract_factory("ConsensusFactChecker")
+        deployer = get_default_account()
+        contract = factory.build_contract(
+            contract_address=CONTRACT_ADDRESS, account=deployer
+        )
+        print(f"\nAttached to existing ConsensusFactChecker at {CONTRACT_ADDRESS}")
+    
+        base = contract.count(args=[]).call()
+        print(f"Existing claim count: {base}")
+        assert base == 2, f"expected 2 settled claims (0, 1), got {base}"
+        assert contract.get_verdict(args=[0]).call() == "TRUE"
+        assert contract.get_verdict(args=[1]).call() == "FALSE"
+    
+        # Claim 2: TRUE, general knowledge, non-sports domain.
+        _, status2 = _submit_and_verify(contract, TRUE_CLAIM, TRUE_URLS, "TRUE-water")
+        assert status2["verdict"] == "TRUE", f"expected TRUE, got {status2}"
+        assert status2["confidence_milli"] >= 600
+        assert contract.is_verified(args=[2]).call() is True
+    
+        # Claim 3: FALSE, classic myth, non-sports domain.
+        _, status3 = _submit_and_verify(contract, FALSE_CLAIM, FALSE_URLS, "FALSE-great-wall")
+>       assert status3["verdict"] == "FALSE", f"expected FALSE, got {status3}"
+E       AssertionError: expected FALSE, got {'claim': 'The Great Wall of China is visible from the Moon with the naked eye', 'claims': 4, 'confidence_milli': 50, 'dissensus_milli': 950, 'evidence_urls': 'https://en.wikipedia.org/wiki/Great_Wall_of_China,https://www.scientificamerican.com/article/is-chinas-great-wall-visible-from-space/', 'verdict': 'UNVERIFIED'}
+E       assert 'UNVERIFIED' == 'FALSE'
+E         
+E         - FALSE
+E         + UNVERIFIED
+
+tests/integration/test_followup_claims_v101.py:141: AssertionError
+=============================== warnings summary ===============================
+tests/integration/test_followup_claims_v101.py:118
+  /home/hatch/workspace/genlayer-consensus-factchecker/tests/integration/test_followup_claims_v101.py:118: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.integration
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/test_followup_claims_v101.py::test_followup_claims_on_existing_studionet_contract
+=================== 1 failed, 1 warning in 80.47s (0:01:20) ====================

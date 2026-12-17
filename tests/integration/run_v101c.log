@@ -1,0 +1,43 @@
+INFO: File `gltest.config.yaml` found in the current directory, using it
+INFO: Clearing artifacts directory: artifacts
+INFO: Using the following configuration:
+INFO:   RPC URL: https://studio.genlayer.com/api
+INFO:   Selected Network: studionet
+INFO:   Available networks: ['localnet', 'studionet']
+INFO:   Selected chain type: studionet
+INFO:   Available chains: localnet, studio_devnet, studionet, testnet_bradbury, testnet_clarke
+INFO:   Contracts directory: contracts
+INFO:   Artifacts directory: artifacts
+INFO:   Environment: .env
+INFO:   Default wait interval: 3000 ms
+INFO:   Default wait retries: 50
+INFO:   Leader only mode: False
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/hatch/workspace/genlayer-prediction-market-resolver/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/hatch/workspace/genlayer-consensus-factchecker
+plugins: genlayer-test-0.30.2
+collecting ... collected 1 item
+
+tests/integration/test_followup_claims_v101c.py::test_followup_run3_unverified_attempts 
+Attached to existing ConsensusFactChecker at 0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79
+verify UNVERIFIED-greatest (id 5) tx: 0x0d37492f7aad058f653643c6f6a24d55a6ce0110c1318cf96520f8b0d77ef93d
+
+Claim 5 settled (UNVERIFIED-greatest): {
+  "claim": "The 2022 FIFA World Cup final was the greatest football match ever played",
+  "claims": 6,
+  "confidence_milli": 100,
+  "dissensus_milli": 900,
+  "evidence_urls": "https://en.wikipedia.org/wiki/2022_FIFA_World_Cup_final,https://www.bbc.com/sport/football/63967435",
+  "verdict": "UNVERIFIED"
+}
+UNVERIFIED proven on-chain for the subjective claim (claim 5).
+PASSED
+
+=============================== warnings summary ===============================
+tests/integration/test_followup_claims_v101c.py:93
+  /home/hatch/workspace/genlayer-consensus-factchecker/tests/integration/test_followup_claims_v101c.py:93: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.integration
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 1 passed, 1 warning in 36.73s =========================

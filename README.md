@@ -38,7 +38,32 @@ Disagreement is treated as a measurement, not a bug. Verification records `confi
 
 `contracts/consensus_factchecker.py` - `ConsensusFactChecker` (genlayer-py).
 
-**Live deployment (Studionet, chain 61999) - v1.0.0:** `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79` ([explorer](https://explorer-studio.genlayer.com/address/0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79)), deploy tx `0x3edd1f800b4c7dd909d2dc94150e75aed6cb4cd5c7732e917ecdb55fdedc5c09`. Verified on-chain 2026-12-17: claim 0 "Argentina beat France in the 2022 FIFA World Cup final" settled **TRUE, confidence 920/1000**; claim 1 "France beat Argentina in the 2022 FIFA World Cup final" settled **FALSE, confidence 900/1000**. See SUBMISSION.md for the tx hashes.
+**Live deployment (Studionet, chain 61999) - v1.0.1:** `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79` ([explorer](https://explorer-studio.genlayer.com/address/0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79)), deploy tx `0x3edd1f800b4c7dd909d2dc94150e75aed6cb4cd5c7732e917ecdb55fdedc5c09`. Verified on-chain 2026-12-17 across six claims in three domains: claim 0 "Argentina beat France in the 2022 FIFA World Cup final" settled **TRUE, confidence 920/1000**; claim 1 "France beat Argentina in the 2022 FIFA World Cup final" settled **FALSE, confidence 900/1000**; claim 2 "Water boils at 100 degrees Celsius at sea level" settled **TRUE, confidence 850/1000**; claim 3 "The Great Wall of China is visible from the Moon with the naked eye" settled **UNVERIFIED, confidence 50/1000**; claim 4 "Water boils at 50 degrees Celsius at sea level" settled **FALSE, confidence 900/1000**; claim 5 "The 2022 FIFA World Cup final was the greatest football match ever played" settled **UNVERIFIED, confidence 100/1000**. See SUBMISSION.md for the tx hashes.
+
+## How this differs from PredictionMarket
+
+PredictionMarket and ConsensusFactChecker share a consensus family: both use comparative equivalence keyed on a verdict token plus confidence, a deterministic abstain gate, and a dissensus signal. They solve different problems with different state and money models. PredictionMarket is one market per deployment: it holds real stakes in YES/NO pools, enforces a betting deadline, settles to YES/NO/REFUND, and pays winners from a pull-payment ledger. ConsensusFactChecker is one registry per deployment holding many claims: it holds no money, has no payable methods, no deadline, and no payouts; each claim settles once to TRUE/FALSE/UNVERIFIED and is read back through `get_verdict()` or `is_verified()`. A market needs an oracle; this contract is the oracle, not the market.
+
+## Using it downstream (example pattern)
+
+The checker is a primitive, so the point is what other builders gate on it. Example pattern for an app or agent (not a deployed contract): a bounty that only pays on a verified fact.
+
+```python
+checker = ConsensusFactChecker()  # already deployed, address above
+claim_id = checker.submit_claim(
+    "The vendor delivered the 100-page report by 1 December 2026",
+    "https://example.com/delivery-receipt,https://example.com/report-index",
+)
+verdict = checker.verify(claim_id)
+if verdict == "TRUE" and not checker.is_contested(claim_id):
+    pay_bounty(vendor)   # evidence supports the claim
+elif verdict == "UNVERIFIED":
+    hold_funds()         # refuse to decide: escalate to a human
+else:
+    refund_client()      # FALSE: delivery did not happen
+```
+
+The same shape works for escrow release, moderation queues, and news apps: act on TRUE/FALSE, refuse on UNVERIFIED or contested, never pay out on a guess.
 
 | Method | Type | Description |
 |---|---|---|
@@ -57,7 +82,11 @@ Disagreement is treated as a measurement, not a bug. Verification records `confi
 python3 tests/test_verification_gate.py   # 12 tests
 ```
 
-`tests/integration/test_consensus_factchecker.py` - on-chain tests on Studionet (`gltest tests/integration/ -v -s --network studionet`). See SUBMISSION.md for the tx hashes and observed verdicts.
+`tests/integration/test_consensus_factchecker.py` - on-chain tests on Studionet (`gltest tests/integration/ -v -s --network studionet`). Follow-up claims on the same live deployment are in `tests/integration/test_followup_claims_v101.py` (run 1), `test_followup_claims_v101b.py` (run 2), and `test_followup_claims_v101c.py` (run 3), with logs `run_v101.log`, `run_v101b.log`, `run_v101c.log`. See SUBMISSION.md for the tx hashes and observed verdicts. One honest miss is recorded there: claim 3 was expected FALSE but settled UNVERIFIED at 50/1000, because the deciding passage sits deep in the Wikipedia article, beyond the 3000-character snippet the contract reads per source.
+
+## Known limitation
+
+Evidence is the first 3000 characters of each source. A claim whose deciding passage sits deep in a long article can go UNVERIFIED even when the full page would settle it. That is the refusal design working as intended, but builders should pick sources where the deciding fact appears early, or split a long source into a focused page.
 
 ## Example
 
@@ -77,12 +106,11 @@ Deploy with [GenLayer Studio](https://studio.genlayer.com) (paste `contracts/con
 
 ## Patterns & attribution
 
-The design adapts patterns from [Penumbra](https://github.com/luch91/penumbra) (MIT) by luch91 - read-only reference, not a fork: the confidence-scored abstain gate and guarded per-source fetch from `RealitySettledMarket`, and the dissensus-as-measurement idea from `DissensusOracle`. The implementation here is original; Penumbra's contracts are a catalog of 20 primitives worth reading in full.
-
-It also reuses the proven structure of the sibling contract [PredictionMarket](https://github.com/koplokoplokoplo/genlayer-prediction-market-resolver) (a self-settling binary market, accepted for contribution type 52): the same pinned `py-genlayer` dependency, the same comparative-equivalence consensus shape keyed on verdict plus confidence, the same deterministic gate with a post-consensus re-check, and the same Studionet fee preset.
+The design adapts patterns from [Penumbra](https://github.com/luch91/penumbra) (MIT) by luch91 - read-only reference, not a fork: the confidence-scored abstain gate and guarded per-source fetch from `RealitySettledMarket`, and the dissensus-as-measurement idea from `DissensusOracle`. The implementation here is original; Penumbra's contracts are a catalog of 20 primitives worth reading in full. It uses the same pinned `py-genlayer` dependency and the same comparative-equivalence principle family as other GenLayer contracts, including the sibling [PredictionMarket](https://github.com/koplokoplokoplo/genlayer-prediction-market-resolver) (a self-settling binary market, accepted for contribution type 52); the code, state design, and money model are original to this contract - see "How this differs from PredictionMarket" above.
 
 ## Changelog
 
+- **v1.0.1** - follow-up claims on the same deployment (no redeploy): general-knowledge TRUE (water boils at 100 C, 850/1000), classic-myth claim settled UNVERIFIED at 50/1000 (Great Wall from the Moon; expected FALSE, see the honest miss above), physics FALSE (water boils at 50 C, 900/1000), subjective claim settled UNVERIFIED at 100/1000 (greatest match ever); added the PredictionMarket comparison, a downstream-consumer example, and the 3000-character evidence limitation.
 - **v1.0.0** - initial release: claim registry, consensus verification with abstain gate, dissensus signal, verify-exactly-once, offline gate tests, Studionet integration tests.
 
 ## License

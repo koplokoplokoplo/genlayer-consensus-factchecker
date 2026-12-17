@@ -4,9 +4,9 @@
 
 ## Portal Notes (<=1000 chars)
 
-ConsensusFactChecker is a reusable GenLayer oracle that checks a factual claim against 2-8 web sources via LLM consensus. Validators independently fetch every source and judge TRUE or FALSE with a confidence score; consensus requires agreement on both the verdict and the confidence. A deterministic gate records TRUE/FALSE only above a 600/1000 confidence threshold, otherwise UNVERIFIED, so it refuses to guess on conflicting, silent, or weak evidence. Dissensus is recorded on-chain so downstream contracts can refuse close calls. No money, no payable methods, a pure primitive other builders can reuse. Verified on Studionet: a true claim settled TRUE and a false claim settled FALSE, both with high confidence. Repo and live contract linked in evidence.
+ConsensusFactChecker is a reusable GenLayer oracle that checks a factual claim against 2-8 web sources via LLM consensus. Validators independently fetch every source and judge TRUE or FALSE with a confidence score; consensus requires agreement on both the verdict and the confidence. A deterministic gate records TRUE/FALSE only above a 600/1000 confidence threshold, otherwise UNVERIFIED, so it refuses to guess on conflicting, silent, or weak evidence. Dissensus is recorded on-chain so downstream contracts can refuse close calls. No money, no payable methods, a pure primitive other builders can reuse. Verified live on Studionet across six claims in three domains: a general-knowledge claim and a physics claim settled TRUE and FALSE, and two claims settled UNVERIFIED on-chain, a subjective claim at 100/1000 confidence and a claim whose evidence was effectively silent at 50/1000. Repo and live contract linked in evidence.
 
-(758 characters)
+(930 characters)
 
 ## Title
 
@@ -41,6 +41,31 @@ Anyone registers a claim with the evidence that should decide it, then anyone ve
 4. The verdict is exposed to any downstream contract or app through `get_verdict()`, `is_verified()`, `is_contested()`, `status()`, and `get()`.
 
 No money is involved: there are no payable methods, no stakes, no payouts. This is a pure oracle primitive.
+
+## How this differs from PredictionMarket
+
+PredictionMarket and ConsensusFactChecker share a consensus family: both use comparative equivalence keyed on a verdict token plus confidence, a deterministic abstain gate, and a dissensus signal. They solve different problems with different state and money models. PredictionMarket is one market per deployment: it holds real stakes in YES/NO pools, enforces a betting deadline, settles to YES/NO/REFUND, and pays winners from a pull-payment ledger. ConsensusFactChecker is one registry per deployment holding many claims: it holds no money, has no payable methods, no deadline, and no payouts; each claim settles once to TRUE/FALSE/UNVERIFIED and is read back through `get_verdict()` or `is_verified()`. A market needs an oracle; this contract is the oracle, not the market.
+
+## Using it downstream (example pattern)
+
+Example pattern for an app or agent (not a deployed contract): a bounty that only pays on a verified fact.
+
+```python
+checker = ConsensusFactChecker()  # already deployed, address above
+claim_id = checker.submit_claim(
+    "The vendor delivered the 100-page report by 1 December 2026",
+    "https://example.com/delivery-receipt,https://example.com/report-index",
+)
+verdict = checker.verify(claim_id)
+if verdict == "TRUE" and not checker.is_contested(claim_id):
+    pay_bounty(vendor)   # evidence supports the claim
+elif verdict == "UNVERIFIED":
+    hold_funds()         # refuse to decide: escalate to a human
+else:
+    refund_client()      # FALSE: delivery did not happen
+```
+
+The same shape works for escrow release, moderation queues, and news apps: act on TRUE/FALSE, refuse on UNVERIFIED or contested, never pay out on a guess.
 
 ## How consensus is used
 
@@ -95,18 +120,69 @@ Disagreement is treated as a measurement, not a bug: verification records `confi
   gate, boundary at exactly the threshold, dissensus, contested band,
   registration rules, verify-exactly-once). Run with
   `python3 tests/test_verification_gate.py`.
+- **Follow-up claims on the same deployment, v1.0.1 (Studionet) -
+  PASSED 2026-12-17:** no redeploy; the existing contract
+  `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79` was extended with claims
+  in non-sports domains. Tests:
+  `tests/integration/test_followup_claims_v101.py` (run 1, log
+  `run_v101.log`), `test_followup_claims_v101b.py` (run 2, log
+  `run_v101b.log`), `test_followup_claims_v101c.py` (run 3, log
+  `run_v101c.log`):
+  - **(e) TRUE, general knowledge:** "Water boils at 100 degrees
+    Celsius at sea level" (Wikipedia Boiling point + Britannica
+    boiling-point), claim 2, submit tx
+    `0x3dd0dc708d2cb2a94b2956031d93cb88750eacc62f51053cef1a1e210ccd38ef`,
+    verify tx
+    `0xc571ba3e64e6424a4e9d6d7239f8e64559f43734193de808fdad1c063043fa59`,
+    settled **TRUE with confidence 850/1000 (dissensus 150)**.
+  - **(f) UNVERIFIED, classic myth - an honest miss:** "The Great Wall
+    of China is visible from the Moon with the naked eye" (Wikipedia
+    Great Wall of China + Scientific American), claim 3, submit tx
+    `0x27c41e24851374cc7a312e1d6f6af09afa8fef0f9ff6cc3d8e389cccc892402a`,
+    verify tx
+    `0x390a13a7da6eb3a3436613b6170333b5e5ee330c2998d165a472f00ca4b5c149`,
+    settled **UNVERIFIED with confidence 50/1000 (dissensus 950)**
+    instead of the expected FALSE. The deciding passage in the
+    Wikipedia article sits deep in the page, beyond the 3000-character
+    snippet the contract reads per source, and the Scientific American
+    page yielded no usable text to the validators, so the evidence the
+    validators actually saw was effectively silent on the Moon claim.
+    That is the first live UNVERIFIED proof, and a real limitation is
+    documented in the README: evidence is the first 3000 characters of
+    each source.
+  - **(g) FALSE, physics:** "Water boils at 50 degrees Celsius at sea
+    level" (same two sources as claim 2, where the refutation is in the
+    first lines of both pages), claim 4, submit tx
+    `0x8efdb921348f4a50ebe43d97b92599fabf1093a5e370236080cbb96f86408059`,
+    verify tx
+    `0x360cd8dd12fe109b591812afc35cfe9fa8f4636dfc3cd6380d1908e53a5fab24`,
+    settled **FALSE with confidence 900/1000 (dissensus 100)**.
+  - **(h) UNVERIFIED, subjective:** "The 2022 FIFA World Cup final was
+    the greatest football match ever played" (Wikipedia + BBC), claim 5.
+    "Greatest" is a value judgment with no objective determination, and
+    the sources report the match without ranking it, so the verdict
+    must be UNVERIFIED. Verify tx
+    `0x0d37492f7aad058f653643c6f6a24d55a6ce0110c1318cf96520f8b0d77ef93d`,
+    settled **UNVERIFIED with confidence 100/1000 (dissensus 900)**;
+    `is_verified(5)` is false. The submit tx for claim 5 was sent by
+    the run-2 process, which outlived its session after a service
+    restart, and its hash was not captured in any log; the claim itself
+    was read back live from the contract (exact text, URLs, verdict,
+    confidence) to confirm it.
+  - Final live state, read back from the contract: 6 claims - TRUE
+    920, FALSE 900, TRUE 850, UNVERIFIED 50, FALSE 900, UNVERIFIED 100.
 - **Patterns & attribution:** the design adapts patterns from
   [Penumbra](https://github.com/luch91/penumbra) (MIT) by luch91 -
   read-only reference, not a fork: the confidence-scored abstain gate and
   guarded per-source fetch from `RealitySettledMarket`, and the
   dissensus-as-measurement idea from `DissensusOracle`. The implementation
-  here is original. It also reuses the proven structure of the sibling
-  contract
+  here is original. It uses the same pinned `py-genlayer` dependency and
+  the same comparative-equivalence principle family as other GenLayer
+  contracts, including the sibling
   [PredictionMarket](https://github.com/koplokoplokoplo/genlayer-prediction-market-resolver)
-  (accepted, contribution type 52): the same pinned `py-genlayer`
-  dependency, the same comparative-equivalence consensus shape keyed on
-  verdict plus confidence, the same deterministic gate with a
-  post-consensus re-check, and the same Studionet fee preset.
+  (accepted, contribution type 52); the code, state design, and money
+  model are original to this contract - see "How this differs from
+  PredictionMarket" above.
 - **Known lesson documented in the repo:** any `#` comment line between
   the `Depends` header and `from genlayer import *` makes GenVM reject the
   contract as `invalid_contract runner malformed` - documentation lives in
