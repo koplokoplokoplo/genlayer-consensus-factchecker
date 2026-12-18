@@ -11,7 +11,8 @@ downstream of the agreed-upon (verdict, confidence_milli) pair:
   * the boundary: confidence exactly at the threshold verifies
   * dissensus = 1000 - confidence, and the contested band
   * is_verified is TRUE only for definite TRUE/FALSE verdicts
-  * registration rules: claim non-empty, 2 to 8 evidence URLs
+  * registration rules: claim non-empty, 2 to 8 DISTINCT evidence URLs
+    (trimmed URLs are deduplicated before the minimum is enforced)
   * a claim verifies exactly once (second verify is rejected)
 
 Run: python3 tests/test_verification_gate.py
@@ -48,11 +49,27 @@ def is_verified(verdict):
     return verdict in (TRUE, FALSE)
 
 
+def dedup_urls(urls):
+    """Mirror of the trimmed-URL dedup in submit_claim(): trim each URL,
+    drop empties, keep first-seen order, drop exact duplicates."""
+    out = []
+    for u in (urls or "").split(","):
+        t = u.strip()
+        if t and t not in out:
+            out.append(t)
+    return out
+
+
 def registration_ok(claim, urls):
     """Mirror of submit_claim() validation."""
     c = (claim or "").strip()
-    url_list = [u.strip() for u in (urls or "").split(",") if u.strip()]
+    url_list = dedup_urls(urls)
     return len(c) > 0 and 2 <= len(url_list) <= 8
+
+
+def stored_urls(urls):
+    """Mirror of what submit_claim() stores: the deduplicated list."""
+    return ",".join(dedup_urls(urls))
 
 
 def test_high_confidence_true_verifies_true():
@@ -110,6 +127,49 @@ def test_registration_needs_two_to_eight_urls():
 def test_registration_rejects_empty_claim():
     assert registration_ok("", "https://a.example,https://b.example") is False
     assert registration_ok("   ", "https://a.example,https://b.example") is False
+
+
+def test_registration_rejects_same_url_twice():
+    # Steward rejection (Dec 19, 2026): the same page registered twice
+    # used to satisfy the two-source minimum, so one page alone could
+    # decide a claim. After the dedup fix it must be rejected.
+    assert registration_ok("Some claim", "https://a.example,https://a.example") is False
+    assert dedup_urls("https://a.example,https://a.example") == ["https://a.example"]
+    assert stored_urls("https://a.example,https://a.example") == "https://a.example"
+
+
+def test_registration_rejects_same_url_twice_with_whitespace():
+    # Same URL, second copy with different surrounding whitespace: the
+    # trimmed form is identical, so it is the same duplicate.
+    assert (
+        registration_ok("Some claim", "https://a.example,  https://a.example  ")
+        is False
+    )
+    assert dedup_urls("https://a.example,  https://a.example  ") == [
+        "https://a.example"
+    ]
+
+
+def test_registration_accepts_two_distinct_urls():
+    assert registration_ok("Some claim", "https://a.example,https://b.example") is True
+    assert dedup_urls("https://a.example,https://b.example") == [
+        "https://a.example",
+        "https://b.example",
+    ]
+
+
+def test_registration_three_urls_with_one_duplicate_counts_as_two():
+    # Three entries, one duplicate: accepted, and only the 2 distinct
+    # URLs are stored, in first-seen order.
+    urls = "https://a.example,https://b.example,https://a.example"
+    assert registration_ok("Some claim", urls) is True
+    assert dedup_urls(urls) == ["https://a.example", "https://b.example"]
+    assert stored_urls(urls) == "https://a.example,https://b.example"
+
+
+def test_registration_single_url_still_rejected():
+    assert registration_ok("Some claim", "https://a.example") is False
+    assert registration_ok("Some claim", "https://a.example,https://a.example") is False
 
 
 def test_verify_exactly_once():

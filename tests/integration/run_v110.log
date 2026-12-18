@@ -1,0 +1,47 @@
+INFO: File `gltest.config.yaml` found in the current directory, using it
+INFO: Clearing artifacts directory: artifacts
+INFO: Using the following configuration:
+INFO:   RPC URL: https://studio.genlayer.com/api
+INFO:   Selected Network: studionet
+INFO:   Available networks: ['localnet', 'studionet']
+INFO:   Selected chain type: studionet
+INFO:   Available chains: localnet, studio_devnet, studionet, testnet_bradbury, testnet_clarke
+INFO:   Contracts directory: contracts
+INFO:   Artifacts directory: artifacts
+INFO:   Environment: .env
+INFO:   Default wait interval: 3000 ms
+INFO:   Default wait retries: 50
+INFO:   Leader only mode: False
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/hatch/workspace/genlayer-prediction-market-resolver/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/hatch/workspace/genlayer-consensus-factchecker
+plugins: genlayer-test-0.30.2
+collecting ... collected 1 item
+
+tests/integration/test_v110_dedup.py::test_v110_duplicate_urls_rejected_and_distinct_urls_work 
+Deployed ConsensusFactChecker v1.1.0 at 0x81526A157C22E5131a844014d375785D991F6Cd3 on Studionet
+submit exact-duplicate tx: 0x7127a363a03d0e768775670e4b958a7a611109e5aaec0cd327e0a99219a6fefe succeeded=False
+submit whitespace-duplicate tx: 0x2e362ae73cc66b4f2e8609e69f415666fc82f9ab8133506c73725699448e67d7 succeeded=False
+submit_claim TRUE-everest (id 0) tx: 0x66e791676f6091cb1d261c02d96458586471b73bdbdeff0b6c93203f39596f74
+verify TRUE-everest (id 0) tx: 0xa3338c8e92ff335098b7acdef23b84148fc1496d6bbe093e2f015d8b03ed5b29
+
+Claim 0 settled (TRUE-everest): {
+  "claim": "Mount Everest is the highest mountain on Earth above sea level",
+  "claims": 1,
+  "confidence_milli": 1000,
+  "dissensus_milli": 0,
+  "evidence_urls": "https://en.wikipedia.org/wiki/Mount_Everest,https://www.britannica.com/place/Mount-Everest",
+  "verdict": "TRUE"
+}
+submit dup-in-three tx: 0xb3788de0405f8a88aaac0c02a411118434fa4bfb278f68ecf260759710fbf75e succeeded=True
+Claim 1 stored evidence_urls (deduped): https://en.wikipedia.org/wiki/Mount_Everest,https://www.britannica.com/place/Mount-Everest
+PASSED
+
+=============================== warnings summary ===============================
+tests/integration/test_v110_dedup.py:87
+  /home/hatch/workspace/genlayer-consensus-factchecker/tests/integration/test_v110_dedup.py:87: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.integration
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================== 1 passed, 1 warning in 100.66s (0:01:40) ===================

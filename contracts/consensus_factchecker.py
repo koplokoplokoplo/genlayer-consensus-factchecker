@@ -62,9 +62,12 @@ confidence. There is no mutable money state and no per-claimant ledger,
 so the only state transition is UNRESOLVED -> TRUE / FALSE / UNVERIFIED,
 exactly once per claim, enforced by `verify()`.
 
-Evidence rules, enforced at registration: 2 to 8 URLs, comma-separated.
-At least two independent sources are required so one dead link or one
-biased page cannot decide a claim alone.
+Evidence rules, enforced at registration: 2 to 8 DISTINCT URLs,
+comma-separated. Trimmed URLs are deduplicated before the minimum is
+enforced, so registering the same page twice cannot satisfy the
+two-source minimum: one page can never decide a claim alone. At least
+two independent sources are required so one dead link or one biased
+page cannot decide a claim alone.
 
 The non-deterministic block never touches `self` or storage; control
 flow stays deterministic; outputs are canonicalized before comparison.
@@ -144,10 +147,20 @@ class ConsensusFactChecker(gl.Contract):
     def submit_claim(self, claim: str, evidence_urls: str) -> int:
         c = (claim if isinstance(claim, str) else "").strip()
         raw_urls = evidence_urls if isinstance(evidence_urls, str) else ""
-        url_list = [u.strip() for u in raw_urls.split(",") if u.strip()]
+        # Deduplicate TRIMMED URLs before enforcing the minimum, preserving
+        # first-seen order. Without this, the same page registered twice
+        # satisfies a 2-source minimum and one page alone can decide a
+        # claim. Only exact trimmed-string equality is deduplicated, so
+        # genuinely distinct URLs are never collapsed.
+        url_list = []
+        for u in raw_urls.split(","):
+            t = u.strip()
+            if t and t not in url_list:
+                url_list.append(t)
         require(len(c) > 0, "empty claim")
         require(
-            2 <= len(url_list) <= 8, "need 2 to 8 comma-separated evidence urls"
+            2 <= len(url_list) <= 8,
+            "need 2 to 8 distinct comma-separated evidence urls",
         )
         self.claims.append(
             Claim(

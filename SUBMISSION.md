@@ -4,9 +4,9 @@
 
 ## Portal Notes (<=1000 chars)
 
-ConsensusFactChecker is a reusable GenLayer oracle that checks a factual claim against 2-8 web sources via LLM consensus. Validators independently fetch every source and judge TRUE or FALSE with a confidence score; consensus requires agreement on both the verdict and the confidence. A deterministic gate records TRUE/FALSE only above a 600/1000 confidence threshold, otherwise UNVERIFIED, so it refuses to guess on conflicting, silent, or weak evidence. Dissensus is recorded on-chain so downstream contracts can refuse close calls. No money, no payable methods, a pure primitive other builders can reuse. Verified live on Studionet across seven claims in four domains: general-knowledge, physics, and geography claims settled TRUE and FALSE, and two claims settled UNVERIFIED on-chain, a subjective claim at 100/1000 confidence and a claim whose evidence was effectively silent at 50/1000. Repo and live contract linked in evidence.
+ConsensusFactChecker is a reusable GenLayer oracle that checks a factual claim against 2-8 DISTINCT web sources via LLM consensus. Validators independently fetch every source and judge TRUE or FALSE with a confidence score; consensus requires agreement on both the verdict and the confidence. A deterministic gate records TRUE/FALSE only above a 600/1000 confidence threshold, otherwise UNVERIFIED, so it refuses to guess on conflicting, silent, or weak evidence. Dissensus is recorded on-chain so downstream contracts can refuse close calls. No money, no payable methods, a pure primitive other builders can reuse. v1.1.0 fixes a steward-found flaw: trimmed evidence URLs are deduplicated before the two-source minimum is enforced, so one page can no longer decide a claim. Verified live on Studionet on the new deployment: the same URL twice and a whitespace variant both revert, while two distinct sources settle a claim TRUE at 1000/1000 confidence. Repo and live contract linked in evidence.
 
-(934 characters)
+(996 characters)
 
 ## Title
 
@@ -22,10 +22,19 @@ https://github.com/koplokoplokoplo/genlayer-consensus-factchecker
 
 ## Live deployment (Studionet, chain 61999)
 
-- Contract: `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79`
-- Explorer: https://explorer-studio.genlayer.com/address/0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79
-- Deploy tx: `0x3edd1f800b4c7dd909d2dc94150e75aed6cb4cd5c7732e917ecdb55fdedc5c09`
-- Source: `contracts/consensus_factchecker.py` (v1.0.0, genlayer-py)
+- Contract (v1.1.0): `0x81526A157C22E5131a844014d375785D991F6Cd3`
+- Explorer: https://explorer-studio.genlayer.com/address/0x81526A157C22E5131a844014d375785D991F6Cd3
+- Deploy tx: `0x09d7a622dd91b7d4299e6517cbe1dfa82c2858eafecfdbf7c8132a2133dd1c58` (verified live on the explorer: FINALIZED, SUCCESS, Accepted)
+- Source: `contracts/consensus_factchecker.py` (v1.1.0, genlayer-py)
+- Supersedes the v1.0.2 deployment `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79` (deploy tx `0x3edd1f800b4c7dd909d2dc94150e75aed6cb4cd5c7732e917ecdb55fdedc5c09`), which cannot be patched because GenLayer contracts are immutable. Its seven settled claims are documented in the Tests section below.
+
+## Steward rejection and the v1.1.0 fix
+
+A steward rejected the v1.0.2 submission with this comment:
+
+> Register the same supporting URL twice, then verify when the repeated page supports matching judgments above the threshold. One page can yield a final TRUE or FALSE verdict despite the two-source minimum. Deduplicate trimmed URLs before enforcing the minimum source count.
+
+The flaw was real: `submit_claim()` trimmed each URL but never deduplicated, so `https://example.com/x, https://example.com/x` passed the 2-to-8 check and `verify()` could settle TRUE/FALSE from a single page. The fix, in v1.1.0, does exactly what the steward asked: `submit_claim()` deduplicates TRIMMED URLs before enforcing the minimum, preserving first-seen order, and stores the deduplicated list, with the error `need 2 to 8 distinct comma-separated evidence urls`. No extra normalization was invented, so genuinely distinct URLs are never collapsed. The fix is proven on-chain on the new deployment (see test (j) below): the exact duplicate and the whitespace variant both revert, and three URLs with one duplicate are stored as the 2 distinct URLs.
 
 ## The problem
 
@@ -35,7 +44,7 @@ Any app that acts on a real-world fact - a news claim, a sports result, an offic
 
 Anyone registers a claim with the evidence that should decide it, then anyone verifies it:
 
-1. `submit_claim(claim, evidence_urls)` registers a claim with 2–8 comma-separated source URLs (at least two independent sources, so one dead link or biased page cannot decide a claim alone). It returns the claim id.
+1. `submit_claim(claim, evidence_urls)` registers a claim with 2–8 comma-separated DISTINCT source URLs (at least two independent sources, so one dead link or biased page cannot decide a claim alone). Trimmed URLs are deduplicated before the minimum is enforced, so the same page registered twice cannot satisfy it. It returns the claim id.
 2. `verify(claim_id)` settles the claim exactly once. Validators independently fetch every source URL and judge whether the claim is **TRUE** or **FALSE**, reporting a **confidence** in how strongly the sources determine that answer.
 3. A deterministic gate decides: a TRUE/FALSE whose confidence clears the abstain threshold (default 600/1000) is recorded that way. Anything else - an UNCLEAR verdict or low confidence - collapses to **UNVERIFIED**.
 4. The verdict is exposed to any downstream contract or app through `get_verdict()`, `is_verified()`, `is_contested()`, `status()`, and `get()`.
@@ -115,10 +124,11 @@ Disagreement is treated as a measurement, not a bug: verification records `confi
     `0xcE2D9b484E92854CC748fFD7367d1951f067F414` confirmed that
     `submit_claim` with 1 evidence URL fails and with an empty claim fails,
     with the claim count staying at 0.
-- **Offline mirror tests - 12 passing:** `tests/test_verification_gate.py`
+- **Offline mirror tests - 17 passing:** `tests/test_verification_gate.py`
   mirrors the deterministic verification gate in plain Python (abstain
   gate, boundary at exactly the threshold, dissensus, contested band,
-  registration rules, verify-exactly-once). Run with
+  registration rules including trimmed-URL deduplication,
+  verify-exactly-once). Run with
   `python3 tests/test_verification_gate.py`.
 - **Follow-up claims on the same deployment, v1.0.1 (Studionet) -
   PASSED 2026-12-17:** no redeploy; the existing contract
@@ -194,6 +204,38 @@ Disagreement is treated as a measurement, not a bug: verification records `confi
   - Final live state, read back from the contract: 7 claims - TRUE
     920, FALSE 900, TRUE 850, UNVERIFIED 50, FALSE 900, UNVERIFIED
     100, TRUE 900.
+- **Dedup fix, v1.1.0 (Studionet) - PASSED 2026-12-19:** a FRESH
+  deployment, because the v1.0.2 contract is immutable. Test:
+  `tests/integration/test_v110_dedup.py` (run with
+  `gltest tests/integration/test_v110_dedup.py -v -s --network studionet`;
+  full log: `tests/integration/run_v110.log`; 1 passed in 101s).
+  Fresh checker `0x81526A157C22E5131a844014d375785D991F6Cd3`, deploy tx
+  `0x09d7a622dd91b7d4299e6517cbe1dfa82c2858eafecfdbf7c8132a2133dd1c58`
+  (verified live on the explorer: FINALIZED, SUCCESS, Accepted).
+  The steward's attack was reproduced on the new contract with the
+  Wikipedia Mount Everest page:
+  - **(j1) Exact duplicate REVERTS:** `submit_claim` with
+    `https://en.wikipedia.org/wiki/Mount_Everest` twice, tx
+    `0x7127a363a03d0e768775670e4b958a7a611109e5aaec0cd327e0a99219a6fefe`,
+    GenVM result ERROR on the explorer, claim count stayed at 0.
+  - **(j2) Whitespace-variant duplicate REVERTS:** the same URL twice,
+    second copy with leading/trailing spaces, tx
+    `0x2e362ae73cc66b4f2e8609e69f415666fc82f9ab8133506c73725699448e67d7`,
+    GenVM result ERROR on the explorer, claim count stayed at 0.
+  - **(j3) Two DISTINCT URLs still work:** "Mount Everest is the
+    highest mountain on Earth above sea level" (Wikipedia Mount
+    Everest + Britannica Mount Everest), claim 0, submit tx
+    `0x66e791676f6091cb1d261c02d96458586471b73bdbdeff0b6c93203f39596f74`,
+    verify tx
+    `0xa3338c8e92ff335098b7acdef23b84148fc1496d6bbe093e2f015d8b03ed5b29`,
+    settled **TRUE with confidence 1000/1000 (dissensus 0)**;
+    `is_verified(0)` is true. Both txs show SUCCESS on the explorer.
+  - **(j4) Three URLs with one duplicate are stored as 2 distinct:**
+    claim 1, submit tx
+    `0xb3788de0405f8a88aaac0c02a411118434fa4bfb278f68ecf260759710fbf75e`
+    (SUCCESS on the explorer), stored `evidence_urls` read back live
+    as exactly
+    `https://en.wikipedia.org/wiki/Mount_Everest,https://www.britannica.com/place/Mount-Everest`.
 - **Patterns & attribution:** the design adapts patterns from
   [Penumbra](https://github.com/luch91/penumbra) (MIT) by luch91 -
   read-only reference, not a fork: the confidence-scored abstain gate and
@@ -233,6 +275,6 @@ GenLayer CLI.
 
 - [ ] Title, summary, and repo link above pasted into the Portal form
 - [ ] Portal Notes (<=1000 chars) above pasted into Notes/Description
-- [ ] Contract address `0x4cB0fD4bf404D920BBD880e7dF57b01CF76D4b79` (Studionet, v1.0.0) linked
+- [ ] Contract address `0x81526A157C22E5131a844014d375785D991F6Cd3` (Studionet, v1.1.0) linked
 - [ ] "How consensus is used" section included (reviewers look for this)
-- [ ] Test evidence linked (`tests/integration/`, on-chain runs 2026-12-17, `tests/integration/run_v100.log`, `run_v101.log`, `run_v101b.log`, `run_v101c.log`, `run_v102.log`)
+- [ ] Test evidence linked (`tests/integration/`, on-chain runs 2026-12-17 and 2026-12-19, `tests/integration/run_v100.log`, `run_v101.log`, `run_v101b.log`, `run_v101c.log`, `run_v102.log`, `run_v110.log`)
